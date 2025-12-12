@@ -67,29 +67,16 @@ def quantize_error(error_img, min_val, max_val, bits=2):
     """
     Quantizes the error image into integer level indices.
     """
-    L = 2 ** bits
-    delta = (max_val - min_val) / L
+    levels = 2 ** bits
+    delta = (max_val - min_val) / levels
 
     # Compute indices: (e-min) / delta
     q = np.floor((error_img - min_val) / delta).astype(int)
 
     # Clamp to valid range
-    q = np.clip(q, 0, L - 1)
+    q = np.clip(q, 0, levels - 1)
 
     return q
-
-
-def dequantize(q_img, min_val, max_val, bits=2):
-    """
-    De-quantizes integer indices back to real-valued error.
-    """
-    L = 2 ** bits
-    delta = (max_val - min_val) / L
-
-    # Midpoint reconstruction
-    deq = min_val + (q_img + 0.5) * delta
-    return deq
-
 
 def compress():
     print("=" * 50)
@@ -138,14 +125,13 @@ def compress():
 
     # Save files
     os.makedirs("Compressed_Data", exist_ok=True)
-
     np.save("Compressed_Data/original_img.npy", originalImg)
     np.save("Compressed_Data/predicted.npy", predicted)
     np.save("Compressed_Data/error.npy", error)
     np.save("Compressed_Data/q_error.npy", q_error)
 
     # save metadata
-    with open("Compressed_Data/image_info.txt", "w") as g:
+    with open("Compressed_Data/metadata.txt", "w") as g:
         g.write(f"{is_RGB}\n")
         g.write(f"{originalImg.shape}\n")
         g.write(f"{min_e}\n")
@@ -157,7 +143,7 @@ def compress():
     print("  predicted.npy")
     print("  error.npy")
     print("  q_error.npy")
-    print("  image_info.txt")
+    print("  metadata.txt")
 
     # Compression Ratio
     H, W = originalImg.shape[:2]
@@ -170,4 +156,67 @@ def compress():
     print(f"\nCompression Ratio = {CR:.3f}:1")
 
 def decompress():
-    return
+
+    # Load Required Data
+    try:
+        originalImg = np.load("Compressed_Data/original_img.npy")
+        predicted = np.load("Compressed_Data/predicted.npy")
+        error = np.load("Compressed_Data/error.npy")
+        q_error = np.load("Compressed_Data/q_error.npy")
+    except:
+        print("Error: Compression data not found. Run compression first.")
+        return
+
+    with open("Compressed_Data/metadata.txt", "r") as f:
+        lines = f.readlines()
+
+    is_RGB = lines[0].strip() == "True"
+    shape = eval(lines[1].strip())
+    min_e = float(lines[2].strip())
+    max_e = float(lines[3].strip())
+    bits = int(lines[4].strip())
+
+    # Dequantization
+    levels = 2 ** bits
+    delta = (max_e - min_e) / levels
+
+    # Dequantizes integer indices back to real value error.
+    deq_error = min_e + (q_error + 0.5) * delta
+
+    # Reconstruct Image
+    reconstructed = predicted + deq_error
+    reconstructed = np.clip(reconstructed, 0, 255).astype(np.uint8)
+
+    # Save all 6 images
+    os.makedirs("Decompressed_Output", exist_ok=True)
+
+    # 1. Original
+    cv2.imwrite("Decompressed_Output/1_original.png",
+                cv2.cvtColor(originalImg.astype(np.uint8), cv2.COLOR_RGB2BGR)
+                if is_RGB else originalImg.astype(np.uint8))
+
+    # 2. Predicted
+    cv2.imwrite("Decompressed_Output/2_predicted.png",
+                cv2.cvtColor(predicted.astype(np.uint8), cv2.COLOR_RGB2BGR)
+                if is_RGB else predicted.astype(np.uint8))
+
+    # 3. Error image (normalize to 0–255)
+    err_norm = cv2.normalize(error, None, 0, 255, cv2.NORM_MINMAX)
+    cv2.imwrite("Decompressed_Output/3_error.png",
+                cv2.cvtColor(err_norm.astype(np.uint8), cv2.COLOR_RGB2BGR)
+                if is_RGB else err_norm.astype(np.uint8))
+
+    # 4. Quantized error (indices) – normalize for visibility
+    q_norm = cv2.normalize(q_error.astype(np.float32), None, 0, 255, cv2.NORM_MINMAX)
+    cv2.imwrite("Decompressed_Output/4_quantized_error.png", q_norm.astype(np.uint8))
+
+    # 5. De-quantized error (normalize)
+    deq_norm = cv2.normalize(deq_error, None, 0, 255, cv2.NORM_MINMAX)
+    cv2.imwrite("Decompressed_Output/5_dequantized_error.png", deq_norm.astype(np.uint8))
+
+    # 6. Reconstructed Image
+    cv2.imwrite("Decompressed_Output/6_reconstructed.png",
+                cv2.cvtColor(reconstructed, cv2.COLOR_RGB2BGR)
+                if is_RGB else reconstructed)
+
+    print("\nAll images saved in the 'Decompressed_Output' folder.")
