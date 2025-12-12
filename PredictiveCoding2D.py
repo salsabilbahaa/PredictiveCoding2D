@@ -1,6 +1,29 @@
 import cv2
 import numpy as np
+import matplotlib.pyplot as plt
 import os
+
+def show_six(img1, img2, img3, img4, img5, img6):
+    images = [img1, img2, img3, img4, img5, img6]
+    titles = [
+        "Original", "Predicted", "Error", "Quantized Error", "Dequantized Error", "Reconstructed"
+    ]
+
+    plt.figure(figsize=(12, 8))
+
+    for i in range(6):
+        plt.subplot(2, 3, i + 1)
+        if len(images[i].shape) == 2:
+            plt.imshow(images[i], cmap='gray')
+        else:
+            plt.imshow(cv2.cvtColor(images[i], cv2.COLOR_BGR2RGB))
+        plt.title(titles[i])
+        plt.axis('off')
+
+    plt.tight_layout()
+    plt.savefig("Decompressed_Data/all_images.png")
+    plt.close()
+
 
 def predictor(image):
     # if the image has 2 channels (grayscale)
@@ -188,35 +211,34 @@ def decompress():
     reconstructed = np.clip(reconstructed, 0, 255).astype(np.uint8)
 
     # Save all 6 images
-    os.makedirs("Decompressed_Data", exist_ok=True)
 
     # 1. Original
-    cv2.imwrite("Decompressed_Data/1_original.png",
-                cv2.cvtColor(originalImg.astype(np.uint8), cv2.COLOR_RGB2BGR)
-                if is_RGB else originalImg.astype(np.uint8))
+    img1 = cv2.cvtColor(originalImg.astype(np.uint8), cv2.COLOR_RGB2BGR) if is_RGB else originalImg.astype(np.uint8)
+    cv2.imwrite("Decompressed_Data/1_original.png", img1)
 
     # 2. Predicted
-    cv2.imwrite("Decompressed_Data/2_predicted.png",
-                cv2.cvtColor(predicted.astype(np.uint8), cv2.COLOR_RGB2BGR)
-                if is_RGB else predicted.astype(np.uint8))
+    img2 = cv2.cvtColor(predicted.astype(np.uint8), cv2.COLOR_RGB2BGR) if is_RGB else predicted.astype(np.uint8)
+    cv2.imwrite("Decompressed_Data/2_predicted.png", img2)
 
     # 3. Error image (normalize to 0–255)
     err_norm = cv2.normalize(error, None, 0, 255, cv2.NORM_MINMAX)
-    cv2.imwrite("Decompressed_Data/3_error.png",
-                cv2.cvtColor(err_norm.astype(np.uint8), cv2.COLOR_RGB2BGR)
-                if is_RGB else err_norm.astype(np.uint8))
+    img3 = cv2.cvtColor(err_norm.astype(np.uint8), cv2.COLOR_RGB2BGR) if is_RGB else err_norm.astype(np.uint8)
+    cv2.imwrite("Decompressed_Data/3_error.png", img3)
 
     # 4. Quantized error (indices) – normalize for visibility
     q_norm = cv2.normalize(q_error.astype(np.float32), None, 0, 255, cv2.NORM_MINMAX)
-    cv2.imwrite("Decompressed_Data/4_quantized_error.png", q_norm.astype(np.uint8))
+    img4 = q_norm.astype(np.uint8)
+    cv2.imwrite("Decompressed_Data/4_quantized_error.png", img4)
 
     # 5. De-quantized error (normalize)
     deq_norm = cv2.normalize(deq_error, None, 0, 255, cv2.NORM_MINMAX)
-    cv2.imwrite("Decompressed_Data/5_dequantized_error.png", deq_norm.astype(np.uint8))
+    img5 = deq_norm.astype(np.uint8)
+    cv2.imwrite("Decompressed_Data/5_dequantized_error.png", img5)
 
     # 6. Reconstructed Image
-    cv2.imwrite("Decompressed_Data/6_reconstructed.png",
-                cv2.cvtColor(reconstructed, cv2.COLOR_RGB2BGR)
-                if is_RGB else reconstructed)
+    img6 = cv2.cvtColor(reconstructed, cv2.COLOR_RGB2BGR) if is_RGB else reconstructed
+    cv2.imwrite("Decompressed_Data/6_reconstructed.png", img6)
 
     print("\nAll images saved in the 'Decompressed_Data' folder.")
+
+    show_six(img1, img2, img3, img4, img5, img6 )
