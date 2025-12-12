@@ -188,35 +188,35 @@ def decompress():
     reconstructed = np.clip(reconstructed, 0, 255).astype(np.uint8)
 
     # Save all 6 images
-    os.makedirs("Decompressed_Output", exist_ok=True)
+    os.makedirs("Decompressed_Data", exist_ok=True)
 
     # 1. Original
-    cv2.imwrite("Decompressed_Output/1_original.png",
+    cv2.imwrite("Decompressed_Data/1_original.png",
                 cv2.cvtColor(originalImg.astype(np.uint8), cv2.COLOR_RGB2BGR)
                 if is_RGB else originalImg.astype(np.uint8))
 
     # 2. Predicted
-    cv2.imwrite("Decompressed_Output/2_predicted.png",
+    cv2.imwrite("Decompressed_Data/2_predicted.png",
                 cv2.cvtColor(predicted.astype(np.uint8), cv2.COLOR_RGB2BGR)
                 if is_RGB else predicted.astype(np.uint8))
 
     # 3. Error image (normalize to 0–255)
     err_norm = cv2.normalize(error, None, 0, 255, cv2.NORM_MINMAX)
-    cv2.imwrite("Decompressed_Output/3_error.png",
+    cv2.imwrite("Decompressed_Data/3_error.png",
                 cv2.cvtColor(err_norm.astype(np.uint8), cv2.COLOR_RGB2BGR)
                 if is_RGB else err_norm.astype(np.uint8))
 
     # 4. Quantized error (indices) – normalize for visibility
     q_norm = cv2.normalize(q_error.astype(np.float32), None, 0, 255, cv2.NORM_MINMAX)
-    cv2.imwrite("Decompressed_Output/4_quantized_error.png", q_norm.astype(np.uint8))
+    cv2.imwrite("Decompressed_Data/4_quantized_error.png", q_norm.astype(np.uint8))
 
     # 5. De-quantized error (normalize)
     deq_norm = cv2.normalize(deq_error, None, 0, 255, cv2.NORM_MINMAX)
-    cv2.imwrite("Decompressed_Output/5_dequantized_error.png", deq_norm.astype(np.uint8))
+    cv2.imwrite("Decompressed_Data/5_dequantized_error.png", deq_norm.astype(np.uint8))
 
     # 6. Reconstructed Image
-    cv2.imwrite("Decompressed_Output/6_reconstructed.png",
+    cv2.imwrite("Decompressed_Data/6_reconstructed.png",
                 cv2.cvtColor(reconstructed, cv2.COLOR_RGB2BGR)
                 if is_RGB else reconstructed)
 
-    print("\nAll images saved in the 'Decompressed_Output' folder.")
+    print("\nAll images saved in the 'Decompressed_Data' folder.")
